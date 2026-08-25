@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DrexDesign — AI-Native Structured Creative Editor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Syne:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- React & ReactDOM from CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #18181B;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #3F3F46;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #71717A;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 overflow-hidden select-none">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    function Icon({ name, className = "w-4 h-4" }) {
+      const icons = {
+        sparkles: <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />,
+        play: <polygon points="6 3 20 12 6 21 6 3" />,
+        'git-branch': <React.Fragment><line x1="6" x2="6" y1="3" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" /></React.Fragment>,
+        award: <React.Fragment><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></React.Fragment>,
+        'message-square': <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+        sliders: <React.Fragment><line x1="4" x2="4" y1="21" y2="14" /><line x1="4" x2="4" y1="10" y2="3" /><line x1="12" x2="12" y1="21" y2="12" /><line x1="12" x2="12" y1="8" y2="3" /><line x1="20" x2="20" y1="21" y2="16" /><line x1="20" x2="20" y1="12" y2="3" /></React.Fragment>,
+        component: <React.Fragment><path d="M5.5 8.5 9 12l-3.5 3.5L2 12l3.5-3.5Z" /><path d="m12 2 3.5 3.5L12 9 8.5 5.5 12 2Z" /><path d="M18.5 8.5 22 12l-3.5 3.5L15 12l3.5-3.5Z" /><path d="m12 15 3.5 3.5L12 22l-3.5-3.5L12 15Z" /></React.Fragment>,
+        layers: <React.Fragment><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.9a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 12.5-9.17 4.16a2 2 0 0 1-1.66 0L2 12.5" /><path d="m22 17.5-9.17 4.16a2 2 0 0 1-1.66 0L2 17.5" /></React.Fragment>,
+        split: <React.Fragment><path d="M16 3h5v5" /><path d="M8 3H3v5" /><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /><path d="m15 9 6-6" /></React.Fragment>,
+        download: <React.Fragment><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></React.Fragment>,
+        send: <React.Fragment><line x1="22" x2="11" y1="2" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></React.Fragment>,
+        'mouse-pointer-click': <React.Fragment><path d="m9 9 5 12 1.774-5.226L21 14 9 9z" /><path d="m16.071 16.071 4.243 4.243" /><path d="m7.188 2.239.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656-2.12 2.122" /></React.Fragment>,
+        'layout-template': <React.Fragment><rect width="18" height="7" x="3" y="3" rx="1" /><rect width="9" height="7" x="3" y="14" rx="1" /><rect width="5" height="7" x="16" y="14" rx="1" /></React.Fragment>,
+        palette: <React.Fragment><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></React.Fragment>,
+        book: <React.Fragment><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" /><path d="M6 2v20" /></React.Fragment>,
+        'loader-2': <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
+        moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />,
+        sun: <React.Fragment><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></React.Fragment>,
+        'thumbs-up': <React.Fragment><path d="M7 10v12" /><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3" /></React.Fragment>,
+        'thumbs-down': <React.Fragment><path d="M17 14V2" /><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3" /></React.Fragment>,
+        grid: <React.Fragment><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></React.Fragment>,
+        shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+        trendingUp: <React.Fragment><polyline points="23 6 13.5 15.5 8.5 10.5 1 18" /><polyline points="17 6 23 6 23 12" /></React.Fragment>,
+        zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
+        image: <React.Fragment><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></React.Fragment>,
+        type: <React.Fragment><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" x2="15" y1="20" y2="20" /><line x1="12" x2="12" y1="4" y2="20" /></React.Fragment>,
+        eye: <React.Fragment><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></React.Fragment>,
+        'eye-off': <React.Fragment><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" /></React.Fragment>,
+        lock: <React.Fragment><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></React.Fragment>,
+        unlock: <React.Fragment><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></React.Fragment>,
+        trash: <React.Fragment><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></React.Fragment>,
+        copy: <React.Fragment><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></React.Fragment>,
+        undo: <React.Fragment><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></React.Fragment>,
+        redo: <React.Fragment><path d="M21 7v6h-6" /><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" /></React.Fragment>,
+        search: <React.Fragment><circle cx="11" cy="11" r="8" /><line x1="21" x2="16.65" y1="21" y2="16.65" /></React.Fragment>,
+        plus: <React.Fragment><line x1="12" x2="12" y1="5" y2="19" /><line x1="5" x2="19" y1="12" y2="12" /></React.Fragment>
+      };
+
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          {icons[name] || <circle cx="12" cy="12" r="9" />}
+        </svg>
+      );
+    }
+
+    function App() {
+      // Core Document & Session State
+      const [sessionId, setSessionId] = useState(null);
+      const [documentData, setDocumentData] = useState(null);
+      const [rubric, setRubric] = useState(null);
+      const [prediction, setPrediction] = useState(null);
+      const [imageRenderUrl, setImageRenderUrl] = useState(null);
+      const [strategy, setStrategy] = useState(null);
+      const [brandKits, setBrandKits] = useState([]);
+      const [selectedBrandKit, setSelectedBrandKit] = useState('atelier_calm');
+      const [guidelines, setGuidelines] = useState(null);
+      const [selectedNodeId, setSelectedNodeId] = useState(null);
+      const [versions, setVersions] = useState([]);
+      const [toastMessage, setToastMessage] = useState(null);
+      const [currentTheme, setCurrentTheme] = useState('light');
+      const [memoriesCount, setMemoriesCount] = useState(0);
+
+      // AI Agent & MCP Protocol State
+      const [agentLogs, setAgentLogs] = useState([]);
+      const [assetsList, setAssetsList] = useState([]);
+      const [assetSearchQuery, setAssetSearchQuery] = useState('');
+      const [isAutoRepairing, setIsAutoRepairing] = useState(false);
+
+      // Reve-Style Generative Archetypes State
+      const [archetypesList, setArchetypesList] = useState([]);
+      const [selectedArchetype, setSelectedArchetype] = useState('auto');
+      const [detectedArchetype, setDetectedArchetype] = useState(null);
+
+      // Governance & RBAC
+      const [currentRole, setCurrentRole] = useState('admin');
+      const [isWebhookSimulating, setIsWebhookSimulating] = useState(false);
+
+      // Campaign Formats State
+      const [campaignFormats, setCampaignFormats] = useState([]);
+      const [activeFormatId, setActiveFormatId] = useState('instagram_4_5');
+      const [isDerivingCampaign, setIsDerivingCampaign] = useState(false);
+
+      // UI States
+      const [brief, setBrief] = useState('Create a luxury haute editorial ad for our artisan titanium reusable water bottle. Target: design-conscious professionals. CTA: Discover Edition.');
+      const [customImageUrl, setCustomImageUrl] = useState('');
+      const [feedbackText, setFeedbackText] = useState('');
+      const [isGenerating, setIsGenerating] = useState(false);
+      const [isFeedbacking, setIsFeedbacking] = useState(false);
+      const [activeTab, setActiveTab] = useState('layers');
+      const [zoom, setZoom] = useState(0.48);
+      const [showExportModal, setShowExportModal] = useState(false);
+
+      const showToast = (msg) => {
+        setToastMessage(msg);
+        setTimeout(() => setToastMessage(null), 3500);
+      };
+
+      useEffect(() => {
+        fetch('/api/archetypes')
+          .then(res => res.json())
+          .then(data => { if (data.archetypes) setArchetypesList(data.archetypes); })
+          .catch(err => console.error(err));
+
+        fetch('/api/brand-kits')
+          .then(res => res.json())
+          .then(data => { if (data.brandKits) setBrandKits(data.brandKits); })
+          .catch(err => console.error(err));
+
+        fetch(`/api/brand-kits/${selectedBrandKit}/guidelines`)
+          .then(res => res.json())
+          .then(data => { if (data.guidelines) setGuidelines(data.guidelines); })
+          .catch(err => console.error(err));
+
+        fetch('/api/assets/list')
+          .then(res => res.json())
+          .then(data => { if (data.assets) setAssetsList(data.assets); })
+          .catch(err => console.error(err));
+      }, [selectedBrandKit]);
+
+      // 1. Generate Master Design with Autonomous Claude Agent Session
+      const handleGenerate = async () => {
+        if (!brief.trim() || isGenerating) return;
+        setIsGenerating(true);
+        setCampaignFormats([]);
+        setActiveFormatId('instagram_4_5');
+        try {
+          const res = await fetch('/api/agent/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              brief,
+              brandKitId: selectedBrandKit,
+              customImageUrl: customImageUrl.trim() || undefined
+            })
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+
+          setSessionId(data.sessionId);
+          setDocumentData(data.document);
+          setRubric(data.rubric);
+          setImageRenderUrl(data.imageRenderUrl + '?t=' + Date.now());
+          setStrategy(data.strategy);
+          if (data.logs) setAgentLogs(data.logs);
+
+          const initialVers = [{ version: data.document.version || 1, changeSummary: 'Claude Agent Design Creation', createdBy: 'claude_agent', imagePath: data.imageRenderUrl }];
+          setVersions(initialVers);
+          setSelectedNodeId(null);
+          showToast(`Generated: ${data.document.name}`);
+        } catch (err) {
+          alert('Generation failed: ' + err.message);
+        } finally {
+          setIsGenerating(false);
+        }
+      };
+
+      // 2. Execute Atomic MCP Tool
+      const executeMcp = async (toolName, args = {}) => {
+        if (!sessionId) return;
+        try {
+          const res = await fetch('/api/mcp/execute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId, toolName, args })
+          });
+          const data = await res.json();
+          if (data.error) {
+            showToast(`⚠️ ${data.error}`);
+            return;
+          }
+
+          setDocumentData(data.document);
+          if (data.imageRenderUrl) setImageRenderUrl(data.imageRenderUrl + '?t=' + Date.now());
+          if (data.rubric) setRubric(data.rubric);
+          showToast(`Applied: ${toolName}`);
+        } catch (err) {
+          console.error('MCP execution error:', err);
+        }
+      };
+
+      // 3. Autonomous Critique & Repair Loop
+      const handleAutoRepair = async () => {
+        if (!sessionId || isAutoRepairing) return;
+        setIsAutoRepairing(true);
+        try {
+          const res = await fetch('/api/agent/critique-and-repair', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId, brandKitId: selectedBrandKit })
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+
+          setDocumentData(data.document);
+          setImageRenderUrl(data.imageRenderUrl + '?t=' + Date.now());
+          setRubric(data.rubric);
+          showToast(`Auto-Repaired! Score: ${data.initialScore} → ${data.finalScore}/100 (${data.repairLogs.length} fixes)`);
+        } catch (err) {
+          alert('Repair failed: ' + err.message);
+        } finally {
+          setIsAutoRepairing(false);
+        }
+      };
+
+      // 4. Layer Tree Operations
+      const handleReorder = (layerId, action) => executeMcp('reorder_layer', { layerId, action });
+      const handleToggleVisibility = (layerId, current) => executeMcp('set_visibility', { layerId, visible: !current });
+      const handleToggleLock = (layerId, current) => executeMcp('set_locked', { layerId, locked: !current });
+      const handleDeleteLayer = (layerId) => {
+        if (confirm('Delete this layer?')) {
+          executeMcp('delete_layer', { layerId });
+          setSelectedNodeId(null);
+        }
+      };
+      const handleDuplicateLayer = (layerId) => executeMcp('duplicate_layer', { layerId });
+
+      // 5. Asset Search & Placement
+      const handleSearchAssets = async (q) => {
+        setAssetSearchQuery(q);
+        const res = await fetch(`/api/assets/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data.assets) setAssetsList(data.assets);
+      };
+
+      const handlePlaceAsset = (assetId) => {
+        if (!documentData) return;
+        executeMcp('place_asset', { assetId, parentId: documentData.rootFrameId, x: 100, y: 150 });
+      };
+
+      const selectedNode = documentData?.nodes?.[selectedNodeId];
+      const layersList = documentData?.nodes ? Object.values(documentData.nodes).filter(n => n.id !== documentData.rootFrameId) : [];
+
+      return (
+        <div className="flex flex-col h-screen w-screen overflow-hidden bg-zinc-950 text-zinc-100">
+          {/* TOAST NOTIFICATION */}
+          {toastMessage && (
+            <div className="fixed bottom-6 right-6 z-50 bg-purple-950 border border-purple-500/50 text-purple-200 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center space-x-2 animate-bounce">
+              <Icon name="sparkles" className="w-4 h-4 text-purple-400" />
+              <span>{toastMessage}</span>
+            </div>
+          )}
+
+          {/* HEADER BAR */}
+          <header className="h-14 border-b border-zinc-800 bg-zinc-900/90 px-4 flex items-center justify-between z-20">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-purple-900/40">
+                <Icon name="sparkles" className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <h1 className="text-sm font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                  <span>DrexDesign</span>
+                  <span className="text-[10px] bg-purple-950 border border-purple-500/40 text-purple-300 px-1.5 py-0.2 rounded font-mono font-bold">AI-OPERABLE EDITOR</span>
+                </h1>
+              </div>
+            </div>
+
+            {/* Undo / Redo & View Controls */}
+            <div className="flex items-center space-x-1.5 bg-zinc-950 px-2 py-1 rounded-lg border border-zinc-800">
+              <button
+                disabled={!documentData}
+                onClick={() => executeMcp('undo')}
+                title="Undo (Ctrl+Z)"
+                className="p-1.5 rounded hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 transition"
+              >
+                <Icon name="undo" className="w-3.5 h-3.5" />
+              </button>
+              <button
+                disabled={!documentData}
+                onClick={() => executeMcp('redo')}
+                title="Redo (Ctrl+Y)"
+                className="p-1.5 rounded hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 transition"
+              >
+                <Icon name="redo" className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-4 bg-zinc-800 mx-1"></div>
+              <button
+                onClick={() => setZoom(prev => Math.max(0.2, prev - 0.08))}
+                title="Zoom Out"
+                className="px-2 py-1 text-xs font-mono text-zinc-400 hover:text-zinc-200"
+              >
+                -
+              </button>
+              <span className="text-[11px] font-mono font-bold text-zinc-300 px-1">{Math.round(zoom * 100)}%</span>
+              <button
+                onClick={() => setZoom(prev => Math.min(1.5, prev + 0.08))}
+                title="Zoom In"
+                className="px-2 py-1 text-xs font-mono text-zinc-400 hover:text-zinc-200"
+              >
+                +
+              </button>
+              <button
+                onClick={() => setZoom(0.48)}
+                title="Fit to Screen"
+                className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+              >
+                Fit
+              </button>
+            </div>
+
+            {/* Right Brand & Actions */}
+            <div className="flex items-center space-x-2.5">
+              <button
+                disabled={!documentData || isAutoRepairing}
+                onClick={handleAutoRepair}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 font-bold text-xs shadow transition disabled:opacity-40"
+              >
+                {isAutoRepairing ? <Icon name="loader-2" className="w-3.5 h-3.5 animate-spin" /> : <Icon name="award" className="w-3.5 h-3.5 text-emerald-400" />}
+                <span>Auto-Repair (Critic)</span>
+              </button>
+
+              <button
+                disabled={!documentData}
+                onClick={() => alert(`Exporting JSON Scene Graph for session ${sessionId}`)}
+                className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-bold text-xs shadow-md transition"
+              >
+                <Icon name="download" className="w-3.5 h-3.5" />
+                <span>Export</span>
+              </button>
+            </div>
+          </header>
+
+          {/* MAIN 3-PANEL LAYOUT */}
+          <div className="flex flex-1 overflow-hidden">
+            {/* LEFT PANEL: Claude Creative Director & Prompting */}
+            <div className="w-96 border-r border-zinc-800 bg-zinc-900 flex flex-col h-full overflow-hidden">
+              <div className="p-3 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/60">
+                <div className="flex items-center space-x-2 text-xs font-bold text-zinc-200">
+                  <Icon name="sparkles" className="w-4 h-4 text-purple-400" />
+                  <span>Claude AI Creative Director</span>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+                {/* 1. Prompt Box */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-zinc-300">Campaign Prompt Brief</label>
+                  <textarea
+                    rows="3"
+                    value={brief}
+                    onChange={(e) => setBrief(e.target.value)}
+                    placeholder="Describe your product, aesthetic, audience, and CTA..."
+                    className="w-full text-xs bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-zinc-200 focus:border-purple-500 outline-none resize-none transition"
+                  />
+
+                  <div>
+                    <label className="text-[11px] font-medium text-zinc-400 flex items-center justify-between">
+                      <span>Product Image Asset (Optional URL)</span>
+                      <span className="text-[10px] text-purple-400">AI Synthesizes if blank</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={customImageUrl}
+                      onChange={(e) => setCustomImageUrl(e.target.value)}
+                      placeholder="Paste image URL or leave blank for dynamic AI synthesis..."
+                      className="w-full text-xs bg-zinc-950 border border-zinc-800 rounded-lg p-2 text-zinc-200 focus:border-purple-500 outline-none transition mt-1"
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleGenerate}
+                    disabled={isGenerating}
+                    className="w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-bold text-xs text-white shadow flex items-center justify-center space-x-1.5 transition disabled:opacity-50"
+                  >
+                    {isGenerating ? (
+                      <React.Fragment>
+                        <Icon name="loader-2" className="w-3.5 h-3.5 animate-spin" />
+                        <span>Claude Generating Layers...</span>
+                      </React.Fragment>
+                    ) : (
+                      <React.Fragment>
+                        <Icon name="play" className="w-3.5 h-3.5 fill-current" />
+                        <span>Operate Editor with Claude</span>
+                      </React.Fragment>
+                    )}
+                  </button>
+                </div>
+
+                {/* 2. Critic Score Badge */}
+                {rubric && (
+                  <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <Icon name="award" className="w-4 h-4 text-amber-400" />
+                        <span className="text-xs font-bold text-zinc-200">Design Critic Rubric</span>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${rubric.overallScore >= 80 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400'}`}>
+                        {rubric.overallScore} / 100
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-zinc-400">
+                      {rubric.issues.length === 0 ? '✓ Design passes all WCAG, typography, and spacing checks.' : `${rubric.issues.length} defect(s) detected. Click "Auto-Repair" to fix.`}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* CENTER CANVAS PANEL: Interactive Vector Canvas */}
+            <div className="flex-1 bg-zinc-950 flex flex-col items-center justify-center p-6 relative overflow-auto custom-scrollbar">
+              {imageRenderUrl ? (
+                <div
+                  style={{
+                    transform: `scale(${zoom})`,
+                    transformOrigin: 'center center',
+                    width: documentData?.format?.width || 1080,
+                    height: documentData?.format?.height || 1350,
+                    transition: 'transform 0.15s ease-out'
+                  }}
+                  className="relative rounded-2xl overflow-hidden shadow-2xl border border-zinc-800 bg-zinc-900 select-none"
+                  onClick={() => setSelectedNodeId(null)}
+                >
+                  <img
+                    src={imageRenderUrl}
+                    alt="DrexDesign Render"
+                    className="w-full h-full object-cover pointer-events-none"
+                  />
+
+                  {/* Interactive Selection Bounding Box Overlay */}
+                  {selectedNode && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: `${selectedNode.x || 72}px`,
+                        top: `${selectedNode.y || 100}px`,
+                        width: `${typeof selectedNode.width === 'number' ? selectedNode.width : (selectedNode.maxWidth || 800)}px`,
+                        height: `${typeof selectedNode.height === 'number' ? selectedNode.height : 120}px`,
+                        border: '2px solid #38BDF8',
+                        pointerEvents: 'none',
+                        zIndex: 99
+                      }}
+                      className="shadow-lg animate-pulse"
+                    >
+                      {/* Top-Left Tag */}
+                      <span className="absolute -top-6 left-0 bg-sky-500 text-zinc-950 text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded shadow">
+                        {selectedNode.type.toUpperCase()}: {selectedNode.name}
+                      </span>
+                      {/* 4 Corner Handles */}
+                      <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-sky-400 border border-zinc-950 rounded-sm"></div>
+                      <div className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-sky-400 border border-zinc-950 rounded-sm"></div>
+                      <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-sky-400 border border-zinc-950 rounded-sm"></div>
+                      <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-sky-400 border border-zinc-950 rounded-sm"></div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center text-zinc-500 space-y-3">
+                  <Icon name="layout-template" className="w-12 h-12 mx-auto text-purple-400 opacity-60" />
+                  <h3 className="text-base font-bold text-zinc-200">AI-Native Creative Editor</h3>
+                  <p className="text-xs text-zinc-400">Click "Operate Editor with Claude" to assemble real editable layers.</p>
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT PANEL: Layers, Inspector, Assets, Agent Stream */}
+            <div className="w-88 border-l border-zinc-800 bg-zinc-900 flex flex-col h-full overflow-hidden">
+              {/* Tab Header */}
+              <div className="flex border-b border-zinc-800 bg-zinc-900/60 text-xs">
+                <button
+                  onClick={() => setActiveTab('layers')}
+                  className={`flex-1 py-2.5 font-bold flex items-center justify-center space-x-1 border-b-2 transition ${activeTab === 'layers' ? 'border-purple-500 text-purple-400' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
+                >
+                  <Icon name="layers" className="w-3.5 h-3.5" />
+                  <span>Layers</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('inspector')}
+                  className={`flex-1 py-2.5 font-bold flex items-center justify-center space-x-1 border-b-2 transition ${activeTab === 'inspector' ? 'border-purple-500 text-purple-400' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
+                >
+                  <Icon name="sliders" className="w-3.5 h-3.5" />
+                  <span>Inspect</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('assets')}
+                  className={`flex-1 py-2.5 font-bold flex items-center justify-center space-x-1 border-b-2 transition ${activeTab === 'assets' ? 'border-purple-500 text-purple-400' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
+                >
+                  <Icon name="image" className="w-3.5 h-3.5" />
+                  <span>Assets</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('stream')}
+                  className={`flex-1 py-2.5 font-bold flex items-center justify-center space-x-1 border-b-2 transition ${activeTab === 'stream' ? 'border-purple-500 text-purple-400' : 'border-transparent text-zinc-400 hover:text-zinc-200'}`}
+                >
+                  <Icon name="zap" className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Stream</span>
+                </button>
+              </div>
+
+              {/* Tab Body */}
+              <div className="flex-1 overflow-y-auto p-3 custom-scrollbar">
+                {/* 1. LAYERS TAB */}
+                {activeTab === 'layers' && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between pb-2 border-b border-zinc-800 text-[11px] text-zinc-400 font-bold uppercase">
+                      <span>Layer Tree ({layersList.length})</span>
+                      <span>Actions</span>
+                    </div>
+
+                    {layersList.map((layer) => (
+                      <div
+                        key={layer.id}
+                        onClick={() => setSelectedNodeId(layer.id)}
+                        className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer border transition ${selectedNodeId === layer.id ? 'bg-purple-950/60 border-purple-500/60 text-white shadow' : 'bg-zinc-950 border-zinc-800/80 text-zinc-300 hover:border-zinc-700'}`}
+                      >
+                        <div className="flex items-center space-x-2 truncate">
+                          <Icon name={layer.type === 'text' ? 'type' : layer.type === 'image' ? 'image' : 'component'} className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                          <span className="truncate font-medium">{layer.name}</span>
+                        </div>
+
+                        <div className="flex items-center space-x-1 shrink-0" onClick={e => e.stopPropagation()}>
+                          <button
+                            onClick={() => handleToggleVisibility(layer.id, layer.visible !== false)}
+                            title={layer.visible !== false ? 'Hide Layer' : 'Show Layer'}
+                            className="p-1 rounded hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          >
+                            <Icon name={layer.visible !== false ? 'eye' : 'eye-off'} className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => handleToggleLock(layer.id, layer.locked === true)}
+                            title={layer.locked ? 'Unlock Layer' : 'Lock Layer'}
+                            className="p-1 rounded hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          >
+                            <Icon name={layer.locked ? 'lock' : 'unlock'} className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => handleDuplicateLayer(layer.id)}
+                            title="Duplicate Layer"
+                            className="p-1 rounded hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          >
+                            <Icon name="copy" className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteLayer(layer.id)}
+                            title="Delete Layer"
+                            className="p-1 rounded hover:bg-rose-950 text-zinc-400 hover:text-rose-300"
+                          >
+                            <Icon name="trash" className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* 2. INSPECTOR TAB */}
+                {activeTab === 'inspector' && (
+                  selectedNode ? (
+                    <div className="space-y-3 text-xs">
+                      <div className="pb-2 border-b border-zinc-800">
+                        <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                          {selectedNode.type}
+                        </span>
+                        <h4 className="text-sm font-bold text-zinc-100 mt-1">{selectedNode.name}</h4>
+                      </div>
+
+                      {/* Position & Dimensions */}
+                      <div className="grid grid-cols-2 gap-2 p-2 bg-zinc-950 rounded-lg border border-zinc-800">
+                        <div>
+                          <label className="text-[10px] text-zinc-400">X Position</label>
+                          <input
+                            type="number"
+                            value={selectedNode.x || 0}
+                            onChange={(e) => executeMcp('move_layer', { layerId: selectedNode.id, x: parseInt(e.target.value), y: selectedNode.y || 0 })}
+                            className="w-full bg-zinc-900 border border-zinc-800 rounded p-1 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-zinc-400">Y Position</label>
+                          <input
+                            type="number"
+                            value={selectedNode.y || 0}
+                            onChange={(e) => executeMcp('move_layer', { layerId: selectedNode.id, x: selectedNode.x || 0, y: parseInt(e.target.value) })}
+                            className="w-full bg-zinc-900 border border-zinc-800 rounded p-1 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Text Node Properties */}
+                      {selectedNode.type === 'text' && (
+                        <div className="space-y-2">
+                          <div>
+                            <label className="text-[10px] text-zinc-400">Text Content</label>
+                            <textarea
+                              rows="2"
+                              value={selectedNode.content}
+                              onChange={(e) => executeMcp('update_text', { layerId: selectedNode.id, content: e.target.value })}
+                              className="w-full bg-zinc-950 border border-zinc-800 rounded p-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-zinc-400">Font Size ({selectedNode.style.fontSize}px)</label>
+                            <input
+                              type="range"
+                              min="12"
+                              max="96"
+                              value={selectedNode.style.fontSize}
+                              onChange={(e) => executeMcp('update_text', { layerId: selectedNode.id, fontSize: parseInt(e.target.value) })}
+                              className="w-full accent-purple-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-zinc-400">Text Color</label>
+                            <div className="flex items-center space-x-2 mt-1">
+                              <input
+                                type="color"
+                                value={selectedNode.style.color || '#000000'}
+                                onChange={(e) => executeMcp('set_color', { layerId: selectedNode.id, property: 'color', colorValue: e.target.value })}
+                                className="w-8 h-8 rounded border border-zinc-700 bg-transparent cursor-pointer"
+                              />
+                              <span className="font-mono text-zinc-300">{selectedNode.style.color}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Shape Node Properties */}
+                      {selectedNode.type === 'shape' && (
+                        <div className="space-y-2">
+                          <div>
+                            <label className="text-[10px] text-zinc-400">Fill Color</label>
+                            <div className="flex items-center space-x-2 mt-1">
+                              <input
+                                type="color"
+                                value={selectedNode.fill || '#1E3A8A'}
+                                onChange={(e) => executeMcp('set_color', { layerId: selectedNode.id, property: 'fill', colorValue: e.target.value })}
+                                className="w-8 h-8 rounded border border-zinc-700 bg-transparent cursor-pointer"
+                              />
+                              <span className="font-mono text-zinc-300">{selectedNode.fill}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 text-zinc-500 text-xs">
+                      <Icon name="mouse-pointer-click" className="w-6 h-6 mx-auto mb-2 opacity-60" />
+                      Select any layer in the canvas or Layers tab to edit its properties.
+                    </div>
+                  )
+                )}
+
+                {/* 3. ASSETS TAB */}
+                {activeTab === 'assets' && (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-1.5 bg-zinc-950 border border-zinc-800 rounded-lg p-2">
+                      <Icon name="search" className="w-3.5 h-3.5 text-zinc-400" />
+                      <input
+                        type="text"
+                        value={assetSearchQuery}
+                        onChange={(e) => handleSearchAssets(e.target.value)}
+                        placeholder="Search assets (watch, logo, badge)..."
+                        className="bg-transparent text-xs text-zinc-200 outline-none w-full"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {assetsList.map((asset) => (
+                        <div
+                          key={asset.id}
+                          onClick={() => handlePlaceAsset(asset.id)}
+                          className="bg-zinc-950 border border-zinc-800 hover:border-purple-500 rounded-lg p-2 flex flex-col space-y-1.5 cursor-pointer transition group"
+                        >
+                          <div className="aspect-square rounded bg-zinc-900 flex items-center justify-center overflow-hidden">
+                            <img src={asset.url} alt={asset.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                          </div>
+                          <span className="text-[10px] font-bold truncate text-zinc-300">{asset.name}</span>
+                          <span className="text-[9px] text-purple-400 font-semibold">+ Place on Canvas</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. AGENT STREAM TAB */}
+                {activeTab === 'stream' && (
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-bold text-zinc-400 uppercase">Claude Agent Tool Call Stream</span>
+                    {agentLogs.length === 0 ? (
+                      <p className="text-xs text-zinc-500 py-6 text-center">Run an agent session to stream tool calls.</p>
+                    ) : (
+                      agentLogs.map((log, idx) => (
+                        <div key={idx} className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-purple-400 font-mono text-[10px] uppercase">{log.agentRole}</span>
+                            {log.toolName && (
+                              <span className="px-1.5 py-0.2 bg-zinc-800 text-zinc-300 font-mono text-[9px] rounded">
+                                {log.toolName}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-zinc-200 text-[11px]">{log.action}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>

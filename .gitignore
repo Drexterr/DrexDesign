@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Runtime-generated data — sqlite store (sessions, brand kits), rendered
+# previews/exports, and one-off script outputs. All of this is produced by
+# running the app, not source, and can contain whatever designs/brand data
+# a given local run happened to create.
+output/
+
+# Environment / secrets — DrexDesign itself holds no image-provider API key
+# by design (see README), but ANTHROPIC_API_KEY (optional, for LLM-backed
+# copy/critique) is read from the environment and must never be committed.
+.env
+.env.local
+.env.*.local
+
+# Local Claude Code session state, not part of the project
+.claude/scheduled_tasks.lock
+
+# OS/editor cruft
+.DS_Store
+Thumbs.db
+*.log
