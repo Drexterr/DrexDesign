@@ -112,10 +112,17 @@ export class AssetGenerationService {
       seed?: number;
     } = {}
   ): Promise<GeneratedAsset> {
-    const width = options.width || (options.aspectRatio === '1:1' ? 1080 : 1080);
-    const height = options.height || (options.aspectRatio === '1:1' ? 1080 : 1350);
+    // Real canvas size per aspect ratio (previously everything but 1:1 became 1080x1350).
+    const sizes: Record<string, [number, number]> = {
+      '1:1': [1080, 1080], '4:5': [1080, 1350], '9:16': [1080, 1920], '16:9': [1920, 1080],
+    };
+    const [defW, defH] = sizes[options.aspectRatio || '4:5'] || sizes['4:5'];
+    const width = options.width || defW;
+    const height = options.height || defH;
     const cleanPrompt = prompt.replace(/[^a-zA-Z0-9 ,.-]/g, ' ').trim();
-    const enhancedPrompt = `${cleanPrompt}, professional commercial product photography, 8k resolution, cinematic studio lighting, masterpiece, clean background, ultra-sharp focus`;
+    // Don't force a "product photography" style onto every prompt; the caller's
+    // prompt sets the style. Only guard against baked-in text/watermarks.
+    const enhancedPrompt = `${cleanPrompt}, no text, no watermark, no logo`;
 
     const rendersDir = path.resolve(process.cwd(), 'output', 'renders');
     if (!fs.existsSync(rendersDir)) {
@@ -126,12 +133,33 @@ export class AssetGenerationService {
     const fileName = `${assetId}.jpg`;
     const filePath = path.join(rendersDir, fileName);
 
-    const encoded = encodeURIComponent(enhancedPrompt.substring(0, 300));
+    const encoded = encodeURIComponent(enhancedPrompt.substring(0, 400));
     const seed = options.seed || Math.floor(Math.random() * 100000);
     const url = `https://image.pollinations.ai/prompt/${encoded}?width=${width}&height=${height}&nologo=true&model=flux&seed=${seed}`;
 
+    // The free tier allows 1 image per ~45s per IP and answers 402/429 when
+    // exceeded; generation itself takes ~5-30s. Retry rate limits, and never
+    // substitute an unrelated stock photo: fail loudly instead.
+    let lastErr: any;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        await this.downloadImage(url, filePath, 90000);
+        lastErr = undefined;
+        break;
+      } catch (err: any) {
+        lastErr = err;
+        const msg = String(err?.message);
+        const rateLimited = /HTTP status (402|429)/.test(msg);
+        const transient = /HTTP status 5\d\d|timed out|ECONNRESET/.test(msg);
+        if ((!rateLimited && !transient) || attempt === 3) break;
+        await new Promise((r) => setTimeout(r, 47000));
+      }
+    }
+    if (lastErr) {
+      throw new Error(`Image generation failed (${lastErr.message}). No stock substitute was used; retry later or upload_asset an image you supply.`);
+    }
+
     try {
-      await this.downloadImage(url, filePath, 8000);
       return {
         id: assetId,
         name: cleanPrompt.substring(0, 40),
@@ -148,8 +176,7 @@ export class AssetGenerationService {
         }
       };
     } catch (err: any) {
-      console.warn(`[AssetGenerationService] Dynamic generation warning (${err.message}), falling back to curated stock asset.`);
-      return this.getFallbackStock(prompt, width, height);
+      throw new Error(`Image generation failed (${err.message}).`);
     }
   }
 
